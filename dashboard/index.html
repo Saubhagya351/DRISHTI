@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚂 Train Anti-Collision System — Live Dashboard</title>
+    <meta name="description" content="Real-time monitoring dashboard for ESP32-based Train Anti-Collision System">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- ═══ TOP HEADER BAR ═══ -->
+    <header id="header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">🚂</span>
+                <div>
+                    <h1>Anti-Collision System</h1>
+                    <p class="subtitle">Real-Time Train Monitoring Dashboard</p>
+                </div>
+            </div>
+        </div>
+        <div class="header-center">
+            <div id="alertBanner" class="alert-banner alert-ok">
+                <span class="alert-icon">✅</span>
+                <span class="alert-text">ALL CLEAR</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="connection-status">
+                <span id="wsIndicator" class="indicator disconnected"></span>
+                <span id="wsStatus">Disconnected</span>
+            </div>
+            <div class="stat-pill">
+                <span class="stat-label">Packets</span>
+                <span id="packetCount" class="stat-value">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ═══ MAIN CONTENT ═══ -->
+    <main id="mainContent">
+        <!-- ── COLLISION METRICS ROW ── -->
+        <section class="metrics-row">
+            <div class="metric-card glass" id="distCard">
+                <div class="metric-icon">📏</div>
+                <div class="metric-body">
+                    <span class="metric-label">Distance Between Trains</span>
+                    <span id="distValue" class="metric-value">— mm</span>
+                </div>
+                <div id="distBar" class="metric-bar">
+                    <div class="metric-bar-fill" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="metric-card glass" id="ttcCard">
+                <div class="metric-icon">⏱️</div>
+                <div class="metric-body">
+                    <span class="metric-label">Time to Collision</span>
+                    <span id="ttcValue" class="metric-value">— ms</span>
+                </div>
+                <div id="ttcBar" class="metric-bar">
+                    <div class="metric-bar-fill" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="metric-card glass" id="trackCard">
+                <div class="metric-icon">🛤️</div>
+                <div class="metric-body">
+                    <span class="metric-label">Track Status</span>
+                    <span id="trackStatus" class="metric-value">Unknown</span>
+                </div>
+            </div>
+            <div class="metric-card glass" id="alertLevelCard">
+                <div class="metric-icon">🚨</div>
+                <div class="metric-body">
+                    <span class="metric-label">Alert Level</span>
+                    <span id="alertLevel" class="metric-value">OK</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── TRAIN CARDS ROW ── -->
+        <section class="trains-row">
+            <!-- TRAIN A -->
+            <div class="train-card glass" id="trainACard">
+                <div class="train-header train-a-color">
+                    <div class="train-id">
+                        <span class="train-emoji">🚆</span>
+                        <h2>Train A</h2>
+                    </div>
+                    <span id="trainAStatus" class="train-status offline">OFFLINE</span>
+                </div>
+                <div class="train-body">
+                    <div class="gauge-row">
+                        <div class="gauge-container">
+                            <canvas id="speedGaugeA" width="180" height="120"></canvas>
+                            <div class="gauge-label">Speed</div>
+                            <div id="speedValueA" class="gauge-value">0 mm/s</div>
+                        </div>
+                        <div class="gauge-container">
+                            <canvas id="distGaugeA" width="180" height="120"></canvas>
+                            <div class="gauge-label">Ultrasonic</div>
+                            <div id="distValueA" class="gauge-value">0 mm</div>
+                        </div>
+                    </div>
+                    <div class="data-grid">
+                        <div class="data-item">
+                            <span class="data-label">Direction</span>
+                            <span id="dirA" class="data-value">—</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">PWM</span>
+                            <span id="pwmA" class="data-value">0</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Track Type</span>
+                            <span id="trackA" class="data-value">—</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Line Pos</span>
+                            <span id="posA" class="data-value">0</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Brake</span>
+                            <span id="brakeA" class="data-value">None</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">IR Pattern</span>
+                            <span id="irA" class="data-value mono">0000</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Packets</span>
+                            <span id="pktA" class="data-value">0</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Pkt Loss</span>
+                            <span id="lossA" class="data-value">0</span>
+                        </div>
+                    </div>
+                    <!-- IR Sensor Visualization -->
+                    <div class="ir-visual">
+                        <div class="ir-label">IR Sensors</div>
+                        <div class="ir-sensors">
+                            <div id="irA1" class="ir-dot" title="IR1 (Left Outer)"></div>
+                            <div id="irA2" class="ir-dot" title="IR2 (Left Inner)"></div>
+                            <div id="irA3" class="ir-dot" title="IR3 (Right Inner)"></div>
+                            <div id="irA4" class="ir-dot" title="IR4 (Right Outer)"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRAIN B -->
+            <div class="train-card glass" id="trainBCard">
+                <div class="train-header train-b-color">
+                    <div class="train-id">
+                        <span class="train-emoji">🚄</span>
+                        <h2>Train B</h2>
+                    </div>
+                    <span id="trainBStatus" class="train-status offline">OFFLINE</span>
+                </div>
+                <div class="train-body">
+                    <div class="gauge-row">
+                        <div class="gauge-container">
+                            <canvas id="speedGaugeB" width="180" height="120"></canvas>
+                            <div class="gauge-label">Speed</div>
+                            <div id="speedValueB" class="gauge-value">0 mm/s</div>
+                        </div>
+                        <div class="gauge-container">
+                            <canvas id="distGaugeB" width="180" height="120"></canvas>
+                            <div class="gauge-label">Ultrasonic</div>
+                            <div id="distValueB" class="gauge-value">0 mm</div>
+                        </div>
+                    </div>
+                    <div class="data-grid">
+                        <div class="data-item">
+                            <span class="data-label">Direction</span>
+                            <span id="dirB" class="data-value">—</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">PWM</span>
+                            <span id="pwmB" class="data-value">0</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Track Type</span>
+                            <span id="trackB" class="data-value">—</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Line Pos</span>
+                            <span id="posB" class="data-value">0</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Brake</span>
+                            <span id="brakeB" class="data-value">None</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">IR Pattern</span>
+                            <span id="irB" class="data-value mono">0000</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Packets</span>
+                            <span id="pktB" class="data-value">0</span>
+                        </div>
+                        <div class="data-item">
+                            <span class="data-label">Pkt Loss</span>
+                            <span id="lossB" class="data-value">0</span>
+                        </div>
+                    </div>
+                    <!-- IR Sensor Visualization -->
+                    <div class="ir-visual">
+                        <div class="ir-label">IR Sensors</div>
+                        <div class="ir-sensors">
+                            <div id="irB1" class="ir-dot" title="IR1 (Left Outer)"></div>
+                            <div id="irB2" class="ir-dot" title="IR2 (Left Inner)"></div>
+                            <div id="irB3" class="ir-dot" title="IR3 (Right Inner)"></div>
+                            <div id="irB4" class="ir-dot" title="IR4 (Right Outer)"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── CONTROL PANEL + LOG ── -->
+        <section class="bottom-row">
+            <!-- Controls -->
+            <div class="control-panel glass">
+                <h3>🎮 Control Panel</h3>
+                <div class="control-buttons">
+                    <button id="btnEmergency" class="btn btn-emergency" onclick="sendCommand('emergency')">
+                        🛑 EMERGENCY STOP
+                    </button>
+                    <button id="btnResume" class="btn btn-resume" onclick="sendCommand('resume')">
+                        ▶️ Resume Normal
+                    </button>
+                    <div class="speed-control">
+                        <label for="speedSlider">Speed Override</label>
+                        <input type="range" id="speedSlider" min="0" max="255" value="150">
+                        <span id="speedSliderVal">150</span>
+                        <button class="btn btn-speed" onclick="sendSpeedCommand()">Set Speed</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Event Log -->
+            <div class="event-log glass">
+                <h3>📋 Event Log</h3>
+                <div id="logContainer" class="log-container">
+                    <div class="log-entry log-info">[System] Dashboard initialized. Waiting for connection...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

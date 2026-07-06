@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #09090b;
+  --color-foreground: #fafafa;
+  
+  --color-card: rgba(24, 24, 27, 0.6);
+  --color-card-foreground: #fafafa;
+  
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border-accent: rgba(255, 255, 255, 0.2);
+
+  --color-primary: #3b82f6;
+  --color-primary-foreground: #ffffff;
+  
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-emergency: #b91c1c;
+}
+
+/* Base Styles */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  /* Subtle radial gradient background */
+  background-image: radial-gradient(
+    circle at 50% -20%, 
+    rgba(59, 130, 246, 0.15), 
+    rgba(9, 9, 11, 1) 40%
+  );
+}
+
+/* Glassmorphism Utilities */
+@layer utilities {
+  .glass-panel {
+    @apply bg-zinc-900/40 backdrop-blur-xl border border-white/10 shadow-2xl;
+  }
+  
+  .glass-panel-accent {
+    @apply bg-zinc-800/60 backdrop-blur-2xl border border-white/20 shadow-2xl;
+  }
+
+  .text-glow {
+    text-shadow: 0 0 15px currentColor;
+  }
+}
